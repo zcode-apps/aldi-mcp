@@ -163,6 +163,6 @@ Das Projekt hat aktuell **keine automatisierten Tests**. Beiträge mit Tests sin
 
 ## Lizenz
 
-MIT. Siehe `LICENSE`. *(Die Datei ist noch nicht im Repository hinterlegt.)*
+MIT, siehe [`LICENSE`](./LICENSE). Copyright © 2026 z:code.
 
 ALDI und ALDI SÜD sind Marken der jeweiligen Inhaber. Dieses Projekt ist nicht offiziell.
