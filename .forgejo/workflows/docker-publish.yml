@@ -1,0 +1,42 @@
+name: Build and publish Docker image
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-push:
+    runs-on: docker
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Forgejo Container Registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login git.z-code.ai \
+            --username "${{ github.repository_owner }}" \
+            --password-stdin
+
+      - name: Build and push image
+        env:
+          IMAGE: git.z-code.ai/${{ github.repository }}
+        run: |
+          TAG="main-$(date -u +%Y%m%d-%H%M%S)"
+          docker build \
+            --label org.opencontainers.image.source="https://git.z-code.ai/${{ github.repository }}" \
+            --label org.opencontainers.image.revision="${{ github.sha }}" \
+            -t "$IMAGE:latest" \
+            -t "$IMAGE:$TAG" \
+            -t "$IMAGE:sha-${{ github.sha }}" \
+            .
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:sha-${{ github.sha }}"
