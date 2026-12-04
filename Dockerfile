@@ -13,8 +13,10 @@ RUN mkdir src && printf 'fn main() {}\n' > src/main.rs \
  && cargo build --release --locked \
  && rm -rf src target/release/deps/aldi_mcp* target/release/aldi-mcp
 
+# touch: COPY behält die Host-mtimes; ohne touch hält Cargo den Stub-Fingerprint
+# für aktuell und das Image enthält das leere fn main() aus dem Dependency-Layer.
 COPY src ./src
-RUN cargo build --release --locked
+RUN touch src/main.rs && cargo build --release --locked
 
 FROM debian:bookworm-slim
 
