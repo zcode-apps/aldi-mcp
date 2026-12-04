@@ -1,0 +1,39 @@
+name: Mirror to GitHub
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: github-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: docker
+    steps:
+      - name: Check out repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare SSH client and known_hosts
+        env:
+          MIRROR_SSH_KEY: ${{ secrets.GITHUB_MIRROR_SSH_KEY }}
+        run: |
+          if ! command -v ssh >/dev/null 2>&1; then
+            apt-get update && apt-get install -y --no-install-recommends openssh-client
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$MIRROR_SSH_KEY" > ~/.ssh/github_mirror
+          chmod 600 ~/.ssh/github_mirror
+          ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts
+
+      - name: Push main to GitHub
+        run: |
+          git remote add github git@github.com:zcode-apps/aldi-mcp.git
+          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/github_mirror -o IdentitiesOnly=yes" \
+            git push github HEAD:refs/heads/main
